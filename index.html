@@ -400,7 +400,17 @@ const SEED = [
   {id:'veneguera', cat:'actief', title:'Mogán naar Veneguera',
    desc:'12 km · kust en bergpad · 30 min rijden',
    note:'Stevige tocht over de bergrug naar een rustig strand. Water mee, weinig schaduw.',
-   url:'', place:'Veneguera, Mogán, Gran Canaria'}
+   url:'', place:'Veneguera, Mogán, Gran Canaria'},
+  {id:'duik-nautico', cat:'duiken', title:'Bootduiken met Nautico',
+   desc:'Za 19 december · 2 bootduiken · om de hoek in Arguineguín',
+   note:'Oudste duikcentrum van het eiland, familiebedrijf met koffie en koekjes tussen de duiken. Wens: Pasito Blanco (10 min varen, roggen en engelhaaien op het zand) en het Como II-wrak op 30 m (scholen snappers, jagende tonijn, goede kans op engelhaai). Zij kiezen de stek op de dag zelf. Prijs en huur nog bevestigen.',
+   url:'https://www.nauticodiving.com',
+   place:'https://www.google.com/maps/search/?api=1&query=Nautico+Diving+Center&query_place_id=ChIJyfU3Ivx9PwwRh-LlVaZLhiA'},
+  {id:'duik-el-cabron', cat:'duiken', title:'El Cabrón met Davy Jones',
+   desc:'Di 22 december · 2 dagduiken + nachtduik · marien reservaat bij Arinaga',
+   note:'Het beste duikgebied van het eiland: grotten, bogen en scholen roncadores, barracuda\'s, roggen en zeepaardjes. December is engelhaaienseizoen, en ze zijn \'s nachts het actiefst, dus de nachtduik is je beste kans. Kant-instap over ruwe rotsen: stevige schoenen en een heel pak. Prijs: €100 voor 2 duiken, plus €25 huur (€30 met computer). Nachtduik: prijs navragen. Geen aanbetaling, gratis annuleren. Navragen of ze in Arguineguín ophalen.',
+   url:'https://www.davyjonesdiving.com',
+   place:'https://www.google.com/maps/search/?api=1&query=Davy+Jones+Diving+PADI+5+Star+Dive+Centre&query_place_id=ChIJA2Z5VMWhQAwRxcSp4RR955E'}
 ];
 
 const KEY = 'gc-arguineguin-v1';
@@ -492,7 +502,20 @@ const isSeed = id => SEED.some(x => x.id === id);
 const all = () => SEED
   .filter(i => !st.removed[i.id])
   .map(i => st.edits[i.id] ? Object.assign({}, i, st.edits[i.id]) : i)
-  .concat(st.extra);
+  .concat(st.extra.filter(i => !st.removed[i.id]));
+
+/* Eenmalig: de oude duikideeën maken plaats voor de twee vaste duikdagen.
+   We zetten hun ids bij 'removed', zodat een ander toestel ze ook opruimt en
+   ze niet terugkomen als dat toestel ze nog lokaal had staan. */
+const DUIK_MIGRATIE = '__duikdagen-2026-12';
+function migreerDuiken(){
+  if(st.removed[DUIK_MIGRATIE]) return;
+  st.extra.forEach(i => { if(i.cat === 'duiken') st.removed[i.id] = true; });
+  st.extra = st.extra.filter(i => !st.removed[i.id]);
+  st.removed[DUIK_MIGRATIE] = true;
+  persist();
+  render();
+}
 const byId = id => all().find(i => i.id === id);
 
 /* De volgorde per categorie is een lijstje met ids. Wat er niet in staat
@@ -832,6 +855,8 @@ window.App = {
 
   onChange(fn){ onLocalChange = fn; },
 
+  migrate(){ migreerDuiken(); },
+
   toast(text){
     st.toast = text;
     render();
@@ -904,7 +929,13 @@ const CDN  = 'https://www.gstatic.com/firebasejs/12.18.0/';
       return;
     }
     window.App.applyRemote(val || {}, first);
-    if(first){ first = false; ready = true; window.App.toast('Gesynchroniseerd'); }
+    if(first){
+      first = false; ready = true;
+      /* Pas na de eerste serverdata opruimen, anders komen oude duikideeën van
+         de server terug. Een wijziging wordt meteen weggeschreven. */
+      window.App.migrate();
+      window.App.toast('Gesynchroniseerd');
+    }
   }, err => {
     console.warn('Lezen uit Firebase mislukt.', err);
     window.App.toast('Synchroniseren lukt niet, alles blijft lokaal bewaard');
