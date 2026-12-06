@@ -2,7 +2,7 @@
    Eigen bestanden: eerst internet, anders de cache. Zo zie je een nieuwe versie
    meteen zodra je online bent, en werkt de app door zonder bereik.
    De Firebase-bibliotheek: eerst de cache, zodat de app ook offline start. */
-const CACHE = 'gran-canaria-v2';
+const CACHE = 'gran-canaria-v3';
 const ASSETS = ['./', './index.html', './manifest.json',
                 './icon-192.png', './icon-512.png', './icon-180.png'];
 const CDN = 'https://www.gstatic.com/firebasejs/';
